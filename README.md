@@ -4,6 +4,10 @@ An experimental, English-only, offline spelling input method for Omarchy using t
 
 The model has 35,856 parameters, with 36,060 packed bytes. At build time the model scores its fixed public candidate vocabulary once. The resulting 120 KB score table avoids repeating candidate inference during typing; only a previously unknown current word requires model evaluation. The optional cache falls back to ordinary inference if invalid. An 82,154-word SCOWL-derived list protects additional valid English spellings without expanding the candidate search. No Python inference service, GPU, API key, or network connection is required during use. The desktop bar entry opens Fcitx configuration; it does not monitor text.
 
+![Native Omarchy Autocorrect validation showing ordinary spelling correction and sensitive-field bypass](preview.png)
+
+*Native Omarchy 4.6.2 validation using a synthetic Qt Quick text fixture. Both ordinary-input and sensitive-field tests passed.*
+
 ## Development status
 
 Experimental prototype. Corrections currently apply only to lowercase ASCII words of 3–24 letters, on an ordinary space, including up to two trailing sentence punctuation marks. Known spellings, title case, acronyms, identifiers, mixed punctuation and non-ASCII characters are preserved. The neural decision must agree with the frequency-ranked candidate and exceed the confidence threshold. Multi-edit errors and context-dependent homophones are intentionally out of scope. Unlisted names may still be mistaken for typos; add them to your protected vocabulary. If an unfinished lowercase word needs to be committed unchanged, use Shift+Space in the active input method.
