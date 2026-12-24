@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.ef-code.omarchy-autocorrect",
+  "name": "Omarchy Autocorrect",
+  "version": "0.1.0",
+  "author": "EF-Code",
+  "license": "MIT",
+  "description": "Opt-in English spell correction using a tiny, offline character model.",
+  "kinds": ["bar-widget"],
+  "entryPoints": {"barWidget": "BarWidget.qml"},
+  "barWidget": {"displayName": "Omarchy Autocorrect", "description": "Configure the local English input method.", "category": "Input & AI", "aliases": ["spellcheck", "autocorrect", "typing"], "allowMultiple": false, "defaultSection": "right"}
+}

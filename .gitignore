@@ -1,0 +1,7 @@
+/build/
+/build-*/
+__pycache__/
+*.pyc
+
+/model/candidate-scores.bin
+/model/candidate-scores.bin.tmp
