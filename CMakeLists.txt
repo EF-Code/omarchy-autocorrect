@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(omarchy_autocorrect VERSION 0.1.0 LANGUAGES C CXX)
+project(omarchy_autocorrect VERSION 0.2.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_STANDARD 11)
@@ -34,3 +34,20 @@ add_executable(input-policy-test tests/input_policy.cpp)
 target_include_directories(input-policy-test PRIVATE fcitx)
 target_link_libraries(input-policy-test PRIVATE Fcitx5::Core)
 add_test(NAME input-policy COMMAND input-policy-test)
+
+# Load the freshly built module in an isolated Fcitx instance, even when
+# another release is already installed under /usr.
+set(test_root "${CMAKE_CURRENT_BINARY_DIR}/test-session")
+configure_file(fcitx/omarchy-autocorrect-addon.conf "${test_root}/data/fcitx5/addon/omarchy-autocorrect.conf" COPYONLY)
+configure_file(fcitx/omarchy-autocorrect.conf "${test_root}/data/fcitx5/inputmethod/omarchy-autocorrect.conf" COPYONLY)
+configure_file(tests/profile "${test_root}/config/fcitx5/profile" COPYONLY)
+add_library(test-addon MODULE fcitx/addon.cpp)
+set_target_properties(test-addon PROPERTIES PREFIX "" OUTPUT_NAME omarchy-autocorrect LIBRARY_OUTPUT_DIRECTORY "${test_root}")
+target_link_libraries(test-addon PRIVATE Fcitx5::Core autocorrect_core)
+target_compile_definitions(test-addon PRIVATE AUTOCORRECT_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/model")
+add_executable(input-context-test tests/input_context.cpp)
+target_link_libraries(input-context-test PRIVATE Fcitx5::Core)
+add_dependencies(input-context-test test-addon)
+add_test(NAME input-context COMMAND input-context-test --disable all --enable omarchy-autocorrect)
+set_tests_properties(input-context PROPERTIES ENVIRONMENT
+    "FCITX_CONFIG_HOME=${test_root}/config/fcitx5;XDG_CONFIG_HOME=${test_root}/config;XDG_DATA_HOME=${test_root}/data;FCITX_DATA_HOME=${test_root}/data/fcitx5;FCITX_ADDON_DIRS=${test_root}")

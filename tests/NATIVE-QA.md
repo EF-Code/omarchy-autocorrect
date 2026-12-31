@@ -5,7 +5,9 @@ typing session. Build the Fcitx addon, add it as an optional input method, and
 launch the synthetic fixture with `QT_IM_MODULE=fcitx qml6 tests/native_fixture.qml`.
 Activate Omarchy Autocorrect for the fixture's focused text field.
 
-Type the following deliberately misspelled tokens into the normal field:
+First type `percaptive` without a space. Check that the inline preview reads
+`perceptive`. Press Shift+Space and verify the literal spelling was inserted.
+Clear the field, then type the following deliberately misspelled tokens into the normal field:
 
 - `teh,` then Space
 - `recieve` then Space

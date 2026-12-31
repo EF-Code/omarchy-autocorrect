@@ -1,0 +1,10 @@
+[Groups/0]
+Name=Test
+Default Layout=us
+DefaultIM=omarchy-autocorrect
+
+[Groups/0/Items/0]
+Name=omarchy-autocorrect
+
+[GroupOrder]
+0=Test

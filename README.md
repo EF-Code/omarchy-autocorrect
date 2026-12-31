@@ -1,8 +1,8 @@
 # Omarchy Autocorrect
 
-An experimental, English-only, offline spelling input method for Omarchy using the [makes-sense/keyboard-36kb](https://huggingface.co/makes-sense/keyboard-36kb) character model. It pairs single-edit vocabulary candidates with neural likelihood and a conservative keep-original decision. It is not a general grammar engine.
+An experimental, English-only, offline spelling input method for Omarchy using the [makes-sense/keyboard-36kb](https://huggingface.co/makes-sense/keyboard-36kb) character model. It previews corrections inline and commits them as you type a word separator. It is not a general grammar engine.
 
-The model has 35,856 parameters, with 36,060 packed bytes. At build time the model scores its fixed public candidate vocabulary once. The resulting 120 KB score table avoids repeating candidate inference during typing; only a previously unknown current word requires model evaluation. The optional cache falls back to ordinary inference if invalid. An 82,154-word SCOWL-derived list protects additional valid English spellings without expanding the candidate search. No Python inference service, GPU, API key, or network connection is required during use. The desktop bar entry opens Fcitx configuration; it does not monitor text.
+The model has 35,856 parameters, with 36,060 packed bytes. At build time the model scores its fixed public candidate vocabulary once. The resulting 120 KB score table avoids repeating candidate inference during typing; only a previously unknown current word requires model evaluation. The optional cache falls back to ordinary inference if invalid. An 82,154-word SCOWL-derived list protects valid spellings and supplies corrections for longer words. No Python inference service, GPU, API key, or network connection is required during use. The desktop bar entry switches input methods; it does not monitor text.
 
 ![Omarchy Autocorrect typing experience (illustration)](docs/product-mockup.webp)
 
@@ -10,7 +10,7 @@ The model has 35,856 parameters, with 36,060 packed bytes. At build time the mod
 
 ## Installation
 
-Omarchy Autocorrect has two components: the native Fcitx 5 input method, which performs the corrections, and an optional Omarchy bar widget, which opens its configuration. Installing the widget alone does not install or activate the input method.
+Omarchy Autocorrect has two components: the native Fcitx 5 input method, which performs the corrections, and an optional Omarchy bar widget, which selects the method and opens its configuration. Installing the widget alone does not install or activate the input method.
 
 ### 1. Install the prerequisites
 
@@ -45,7 +45,7 @@ Keep the checkout and its `build-fcitx/install_manifest.txt` for removal. If a b
 
 1. Restart Fcitx 5 from its tray or configuration tool, or start your configured Fcitx session if it is not already running.
 2. Run `fcitx5-configtool`, find **Omarchy Autocorrect (English)** in the available input methods and add it. Keep your normal keyboard layout as well.
-3. Open a compatible text editor, select Autocorrect using your configured Fcitx input-method switch, and type `teh` followed by a space. The expected correction is `the`.
+3. Open a compatible text editor, select Autocorrect using your configured Fcitx input-method switch, and type `percaptive`. The underlined composition should show `perceptive`. Press Space to commit it, or Shift+Space to keep the spelling you typed.
 4. Switch back to your ordinary keyboard input method when you no longer need autocorrection. Do not use Autocorrect for secrets or make it the default input method.
 
 If text remains unchanged, confirm the Fcitx input method is selected in that application, that the application supports preedit and advertises a compatible input context, and consult `fcitx5-diagnose` for Fcitx setup issues. Application compatibility varies.
@@ -58,7 +58,11 @@ After reviewing the repository, add the widget through **Setup → Plugins → A
 omarchy plugin add https://github.com/EF-Code/omarchy-autocorrect --enable
 ```
 
-This clones the current upstream code and enables the optional bar widget, not the native input method. The **Ab** widget opens Fcitx configuration. To use a reviewed local checkout instead, place the complete source folder at `~/.config/omarchy/plugins/io.github.ef-code.omarchy-autocorrect`, validate it with `omarchy plugin validate <plugin-folder>`, run `omarchy-shell shell rescanPlugins`, and enable it from the plugin menu.
+This clones the current upstream code and enables the optional bar widget, not the native input method. Left-click **Ab** to select Autocorrect for the focused application. Click again to return to the previous input method. The highlight follows the Fcitx selection. Right-click for Fcitx configuration. If the input method is missing from your group, either click opens setup. To use a reviewed local checkout instead, place the complete source folder at `~/.config/omarchy/plugins/io.github.ef-code.omarchy-autocorrect`, validate it with `omarchy plugin validate <plugin-folder>`, run `omarchy-shell shell rescanPlugins`, and enable it from the plugin menu.
+
+### User-local upgrades
+
+When the system registration and model files are already installed, Fcitx can load an updated library for one user. A user override at `~/.local/share/fcitx5/addon/omarchy-autocorrect.conf` takes precedence over the system registration. Its `Library` entry points to the absolute path of the updated library without the `.so` suffix. Remove that override and restart Fcitx before returning to the system version. The user copy at `~/.local/lib/omarchy-autocorrect/omarchy-autocorrect.so` can then be removed.
 
 ### Protected words and removal
 
@@ -68,9 +72,13 @@ To remove the widget, disable and remove it through Omarchy's plugin menu. To un
 
 ## Development status
 
-Experimental prototype. Corrections currently apply only to lowercase ASCII words of 3–24 letters, on an ordinary space, including up to two trailing sentence punctuation marks. Known spellings, title case, acronyms, identifiers, mixed punctuation and non-ASCII characters are preserved. The neural decision must agree with the frequency-ranked candidate and exceed the confidence threshold. Multi-edit errors and context-dependent homophones are intentionally out of scope. Unlisted names may still be mistaken for typos; add them to your protected vocabulary. If an unfinished lowercase word needs to be committed unchanged, use Shift+Space in the active input method.
+The addon works across applications that route typing through Fcitx 5 and support inline composition. It accepts plain single-line and multiline editors. The application must expose an enabled preedit and allow spell checking. Passwords, sensitive fields, terminals, URLs, email, numeric, name, date and time fields are bypassed when the application flags them. Applications can omit hints, so switch to your normal keyboard for secrets.
 
-To avoid observing text outside the input method's own composition, it does not read surrounding text or the clipboard, retain typing history, send keystrokes to other applications, or log input. It bypasses contexts not advertising preedit plus spell-check or multiline text, and contexts flagged as sensitive, password, terminal, URL, email, numeric, name or spell-check-disabled. Applications may report incomplete capability flags; input methods cannot independently infer every field's purpose. Do not select this mode for secrets. Only the current bounded preedit is used, and unfinished composition may be discarded on focus loss. Do not enable as a default system-wide input method.
+Type an English word of 3–24 ASCII letters in lowercase or with one initial capital. The preview waits while the letters could still form a known word. Space commits the correction. Enter and Tab commit it and pass through to the application. Up to two trailing sentence marks are preserved. Backspace edits the original spelling, Escape cancels the composition, and Shift+Space inserts the original plus a space. Continuing into a domain or identifier restores the literal spelling.
+
+Known and protected words stay intact. For an unknown word of seven or more letters, a unique single-edit match across both vocabularies with the same first letter wins directly. Other candidates use the ranked dictionary and character model. Names outside the dictionaries can still be changed. Multi-edit mistakes and correctly spelled homophones can be missed.
+
+The addon uses only its current composition. It does not read surrounding text or the clipboard, retain typing history, inject keystrokes, or log input. Fcitx and the application control what happens to unfinished composition on focus changes.
 
 ## Build and test
 

@@ -42,13 +42,20 @@ class Autocorrect final: public InputMethodEngineV2 {
     SimpleInputContextPropertyFactory<State> stateFactory_;
     autocorrect::Engine engine_;
     std::unique_ptr<HandlerTableEntry<EventHandler>> capabilityHandler_;
-    static void preedit(InputContext *ic,const State &s){
-        Text text(s.word,TextFormatFlag::Underline);
-        text.setCursor(s.word.size());
+    std::string replacement(const State &s) const {
+        const auto n=autocorrect::input::letter_prefix(s.word);
+        return engine_.correct(std::string_view(s.word).substr(0,n)).text+s.word.substr(n);
+    }
+    void preedit(InputContext *ic,const State &s){
+        // Keep the original for further edits, Shift+Space and URL continuation.
+        const auto display=autocorrect::input::letter_prefix(s.word)<s.word.size()
+            ? replacement(s) : engine_.preview(s.word);
+        Text text(display,TextFormatFlag::Underline);
+        text.setCursor(display.size());
         ic->inputPanel().setClientPreedit(text);
         ic->updatePreedit();
     }
-    static void flush(InputContext *ic,State &s,bool commit){
+    void flush(InputContext *ic,State &s,bool commit){
         if(s.word.empty())return;
         auto raw=s.word; s.clear();preedit(ic,s);
         if(commit)ic->commitString(raw);
@@ -82,28 +89,30 @@ public:
     }
     void keyEvent(const InputMethodEntry &,KeyEvent &event) override {
         auto *ic=event.inputContext();auto &s=*ic->propertyFor(&stateFactory_);
-        if(!ic->hasFocus()||!autocorrect::input::available(ic->capabilityFlags())||!engine_.ready()){
+        if(!ic->hasFocus()||!ic->isPreeditEnabled()||!autocorrect::input::available(ic->capabilityFlags())||!engine_.ready()){
             if(!s.word.empty())flush(ic,s,false);
             s.literal=false;return;
         }
         if(event.isRelease())return;
         const auto key=event.key();
-        if(key.check(FcitxKey_space,KeyState::Shift)&&!s.literal&&!s.word.empty()){
-            auto raw=s.word; s.clear();preedit(ic,s);ic->commitString(raw+" ");
-            event.filterAndAccept();return;
-        }
-        if(key.check(FcitxKey_space)){
-            if(s.literal){s.literal=false;return;}
+        const bool literalSpace=key.check(FcitxKey_space,KeyState::Shift);
+        const bool space=key.check(FcitxKey_space) || literalSpace;
+        const bool enter=key.check(FcitxKey_Return) || key.check(FcitxKey_KP_Enter);
+        if(space || enter || key.check(FcitxKey_Tab)){
+            s.literal=false;
             if(s.word.empty())return;
-            const auto n=autocorrect::input::letter_prefix(s.word);
-            auto replacement=engine_.correct(std::string_view(s.word).substr(0,n)).text+s.word.substr(n);
-            s.clear();preedit(ic,s);ic->commitString(replacement+" ");
-            event.filterAndAccept();return;
-        }
-        if(s.literal) {
-            if(key.check(FcitxKey_Return)||key.check(FcitxKey_KP_Enter)||key.check(FcitxKey_Tab))s.literal=false;
+            auto text=literalSpace ? s.word : replacement(s);
+            s.clear();
+            preedit(ic,s);
+            if(space){
+                text.push_back(' ');
+                event.filterAndAccept();
+            }
+            // Return and Tab belong to the application (submit, newline, focus).
+            ic->commitString(text);
             return;
         }
+        if(s.literal)return;
         if(key.check(FcitxKey_BackSpace)&&!s.word.empty()){
             s.word.back()=0;s.word.pop_back();preedit(ic,s);
             event.filterAndAccept();return;
@@ -112,8 +121,11 @@ public:
             flush(ic,s,false);event.filterAndAccept();return;
         }
         const auto sym=key.sym();
-        if(sym>=FcitxKey_a&&sym<=FcitxKey_z&&key.isSimple()&&autocorrect::input::append_letter(s.word)){
-            s.word.push_back(static_cast<char>('a'+sym-FcitxKey_a));
+        const bool lower=sym>=FcitxKey_a && sym<=FcitxKey_z && key.isSimple();
+        const bool initial=s.word.empty() && sym>=FcitxKey_A && sym<=FcitxKey_Z &&
+                           (key.check(sym) || key.check(sym,KeyState::Shift));
+        if((lower || initial) && autocorrect::input::append_letter(s.word)){
+            s.word.push_back(static_cast<char>(sym));
             preedit(ic,s);event.filterAndAccept();return;
         }
         // Defer up to two sentence marks until a following space confirms a
@@ -125,12 +137,12 @@ public:
            autocorrect::input::append_punctuation(s.word,c)){
             s.word.push_back(c);preedit(ic,s);event.filterAndAccept();return;
         }
-        // Digits, other punctuation, non-ASCII, capitals and shortcuts commit raw.
+        // Digits, other punctuation, non-ASCII, internal capitals and shortcuts commit raw.
         // Bypass the remainder of that token until a space is received.
         // A pure modifier is handled by the client without disrupting preedit.
         if(key.isModifier())return;
         flush(ic,s,true);
-        s.literal=!(key.check(FcitxKey_Return)||key.check(FcitxKey_KP_Enter)||key.check(FcitxKey_Tab));
+        s.literal=true;
     }
 };
 class Factory final: public AddonFactory {

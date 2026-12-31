@@ -142,8 +142,7 @@ Engine::Engine(const std::filesystem::path &data, const std::filesystem::path &p
             }
         }
     }
-    // A separate, larger valid-word lexicon suppresses corrections only; it
-    // does not enlarge the neural candidate search or model.
+    // The full lexicon also supplies unambiguous long-word corrections.
     const auto known_bytes=read_bounded(data/"known-english.txt",3000000);
     if(!known_bytes.empty()&&digest_matches(known_bytes.data(),known_bytes.size(),known_digest)){
         std::istringstream known(known_bytes);
@@ -180,15 +179,46 @@ bool Engine::build_score_cache(const std::filesystem::path &output) const {
        .write(reinterpret_cast<const char*>(values.data()),sizeof(double)*values.size());
     out.flush();return bool(out);
 }
+std::string Engine::preview(std::string_view input) const {
+    if(input.size()<3 || input.size()>max_word)return std::string(input);
+    std::string prefix(input);
+    if(prefix.front()>='A' && prefix.front()<='Z')prefix.front()+='a'-'A';
+    // Avoid changing a partial spelling while a dictionary completion exists.
+    const auto next=known_english_.lower_bound(prefix);
+    if(next!=known_english_.end() && next->starts_with(prefix))return std::string(input);
+    return correct(input).text;
+}
+
 Result Engine::correct(std::string_view input,Mode mode) const {
     auto result=Result{std::string(input),0,0};
-    // Do not alter established spellings, names, abbreviations, identifiers,
-    // punctuation, non-ASCII words or short ambiguous tokens.
-    if(!ready_||input.size()<3||input.size()>max_word||!lowercase(input)||(words_.contains(result.text)||protected_.contains(result.text)||(mode!=Mode::LegacyModel&&known_english_.contains(result.text)))) return result;
+    if(!ready_ || input.size()<3 || input.size()>max_word) return result;
+    const bool title=input.front()>='A' && input.front()<='Z';
+    if(title) result.text.front()+='a'-'A';
+    if(!lowercase(result.text)) return {std::string(input)};
+    auto corrected=correct_lower(result.text,mode);
+    if(title) corrected.text.front()-='a'-'A';
+    return corrected;
+}
+
+Result Engine::correct_lower(std::string_view input,Mode mode) const {
+    Result result{std::string(input)};
+    if(words_.contains(result.text) || protected_.contains(result.text) ||
+       (mode!=Mode::LegacyModel && known_english_.contains(result.text))) return result;
     const std::string w(input);
     std::set<std::string> found;
-    auto add=[&](std::string v) {
-        if(v.size()>=3&&v.size()<=max_word&&v.front()==w.front()&&words_.contains(v)&&v!=w) found.insert(std::move(v));
+    // Keep the ranked search intact. For longer words, also track whether
+    // exactly one spelling across both dictionaries is one edit away.
+    const bool expand=w.size()>=7 && (mode==Mode::Model || mode==Mode::UncachedModel);
+    std::string unique;
+    bool ambiguous=false;
+    auto add=[&](const std::string &v) {
+        if(v.size()<3 || v.size()>max_word || v.front()!=w.front() || v==w) return;
+        const bool ranked=words_.contains(v);
+        if(ranked) found.insert(v);
+        if(expand && !ambiguous && (ranked || known_english_.contains(v))){
+            if(unique.empty()) unique=v;
+            else if(unique!=v) ambiguous=true;
+        }
     };
     for(size_t i=0;i<w.size();++i) {
         auto v=w;
@@ -199,6 +229,11 @@ Result Engine::correct(std::string_view input,Mode mode) const {
     for(size_t i=0;i<=w.size();++i)
         for(char c='a';c<='z';++c){auto v=w;v.insert(v.begin()+i,c);add(v);}
     result.candidates=found.size();
+    if(!ambiguous && !unique.empty()){
+        result.text=unique;
+        result.candidates=1;
+        return result;
+    }
     if(found.empty()||found.size()>max_candidates) return result;
     const auto dictionary_best=std::min_element(found.begin(),found.end(),[&](auto &a,auto &b){return words_.at(a)<words_.at(b);});
     if(mode==Mode::Dictionary) {

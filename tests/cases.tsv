@@ -1,4 +1,6 @@
 # Typed, intended, group. Deliberately includes ambiguity, unknowns and limits.
+percaptive	perceptive	typo
+Percaptive	Perceptive	typo
 teh	the	typo
 recieve	receive	typo
 speling	spelling	typo
@@ -113,7 +115,8 @@ https://teh.example	https://teh.example	protected
 Alice	Alice	protected
 QWEN	QWEN	protected
 NLUS	NLUS	protected
-Teh	Teh	protected
+Teh	The	typo
+TeH	TeH	protected
 Phasma	Phasma	protected
 foo_bar	foo_bar	protected
 API_KEY	API_KEY	protected

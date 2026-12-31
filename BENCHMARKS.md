@@ -1,10 +1,16 @@
-# Initial evaluation
+# Evaluation
 
-The engine is currently a bounded single-token correction system, not a general
+## Inline correction update
+
+The local 0.2.0 run of `tests/evaluate.py` corrected 62 of 73 authored typos, preserved 38 of 39 clean entries and all 18 protected inputs. One clean term changed from `nodus` to `nodes`. The 95th percentile engine decision took 0.52 ms across 1,300 inputs. This measures the engine alone. The test cases include the motivating typo and its capitalized variant.
+
+## Historical results for 0.1.0
+
+The original engine was a bounded single-token correction system, not a general
 contextual text editor. Timings are core CPU decision timings, not end-to-end
 keystroke-to-display latency. They vary with scheduler load and hardware.
 
-## Exact cache parity
+### Exact cache parity
 
 On a cloud CPU, 12,700 repeated inputs from a 127-case authored diagnostic
 cohort gave identical text, candidate counts and printed confidence with the
@@ -12,7 +18,7 @@ static candidate-score table and direct inference. Uncached p95 896 µs;
 cached p95 449 µs (about 2× faster). Candidate-bearing p95 was 1,018 µs
 uncached and 532 µs cached. Dictionary-only p95 was about 40 µs.
 
-## Authored diagnostic cohort
+### Authored diagnostic cohort
 
 70 typo inputs, 39 clean words (including unusual technical terms), and 18
 protected inputs. The conservative neural/frequency agreement corrected 55/70

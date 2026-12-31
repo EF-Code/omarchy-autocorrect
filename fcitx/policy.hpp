@@ -5,8 +5,9 @@
 namespace autocorrect::input {
 constexpr std::size_t max_letters=24;
 inline std::size_t letter_prefix(std::string_view token) {
-    return token.find_first_not_of("abcdefghijklmnopqrstuvwxyz")==std::string_view::npos
-        ? token.size() : token.find_first_not_of("abcdefghijklmnopqrstuvwxyz");
+    const auto start=!token.empty() && token.front()>='A' && token.front()<='Z' ? 1u : 0u;
+    const auto end=token.find_first_not_of("abcdefghijklmnopqrstuvwxyz",start);
+    return end==std::string_view::npos ? token.size() : end;
 }
 inline bool punct(char c){return std::string_view(".,!?;:").find(c)!=std::string_view::npos;}
 inline bool append_letter(std::string_view token) {
@@ -21,10 +22,8 @@ inline bool append_punctuation(std::string_view token,char c) {
 
 inline bool available(fcitx::CapabilityFlags f) {
     using fcitx::CapabilityFlag;
-    // Require an explicitly spell-check-enabled or multiline text context.
-    // Unknown/sensitive/special-purpose fields always receive original keys.
-    if(!f.test(CapabilityFlag::Preedit) ||
-       !(f.test(CapabilityFlag::SpellCheck)||f.test(CapabilityFlag::Multiline)))return false;
+    // Plain single-line editors often provide only inline composition.
+    if(!f.test(CapabilityFlag::Preedit)) return false;
     for(auto flag:{CapabilityFlag::Password,CapabilityFlag::Sensitive,CapabilityFlag::Disable,
                    CapabilityFlag::NoSpellCheck,CapabilityFlag::Terminal,CapabilityFlag::Email,
                    CapabilityFlag::Url,CapabilityFlag::Digit,CapabilityFlag::Number,
