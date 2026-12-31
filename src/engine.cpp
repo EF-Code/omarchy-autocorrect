@@ -263,7 +263,19 @@ Result Engine::correct_lower(std::string_view input,Mode mode) const {
     double denom=std::exp(keep-max);
     for(double s:scores)denom+=std::exp(s-max);
     result.confidence=std::exp(bestScore-max)/denom;
-    if(best!=w&&result.confidence>=0.9&&(best==*dictionary_best||(weighted&&result.confidence>=0.98)))result.text=best;
+    if(best==w)return result;
+    const bool agrees=best==*dictionary_best;
+    double threshold=0.9;
+    // For short typos, accept a slightly weaker model score only when the
+    // two ranked options are far apart and both signals favor a common word.
+    if(agrees && w.size()<=5 && found.size()==2 &&
+       (mode==Mode::Model || mode==Mode::UncachedModel)){
+        const auto &other=best==*found.begin() ? *found.rbegin() : *found.begin();
+        const auto rank=words_.at(best);
+        if(rank<=500 && words_.at(other)>=10*rank)threshold=0.85;
+    }
+    if((agrees && result.confidence>=threshold) || (weighted && result.confidence>=0.98))
+        result.text=best;
     return result;
 }
 }

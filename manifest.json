@@ -5,8 +5,8 @@
   "version": "0.2.0",
   "author": "EF-Code",
   "license": "MIT",
-  "description": "Opt-in English spell correction using a tiny, offline character model.",
-  "kinds": ["bar-widget"],
-  "entryPoints": {"barWidget": "BarWidget.qml"},
+  "description": "Builds and enables offline English autocorrection for compatible Fcitx 5 writing fields on first use.",
+  "kinds": ["bar-widget", "service"],
+  "entryPoints": {"barWidget": "BarWidget.qml", "service": "AutocorrectService.qml"},
   "barWidget": {"displayName": "Omarchy Autocorrect", "description": "Switch English autocorrection on or off and open Fcitx settings.", "category": "Input & AI", "aliases": ["spellcheck", "autocorrect", "typing"], "allowMultiple": false, "defaultSection": "right"}
 }

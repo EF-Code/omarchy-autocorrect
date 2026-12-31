@@ -8,9 +8,29 @@ The model has 35,856 parameters, with 36,060 packed bytes. At build time the mod
 
 *[Native validation screenshot](preview.png) · [Benchmarks and measured behavior](BENCHMARKS.md)*
 
-## Installation
+## Install on Omarchy
 
-Omarchy Autocorrect has two components: the native Fcitx 5 input method, which performs the corrections, and an optional Omarchy bar widget, which selects the method and opens its configuration. Installing the widget alone does not install or activate the input method.
+Enable the plugin through **Setup → Plugins → Add** or from a terminal. Use a revision containing `AutocorrectService.qml` and `scripts/setup.py`.
+
+```sh
+omarchy plugin add https://github.com/EF-Code/omarchy-autocorrect --enable
+```
+
+The service builds the English input method and its offline dictionary under `~/.local/lib/omarchy-autocorrect`, registers it in your Fcitx 5 user data directory and restarts Fcitx when the registration changes. The first build takes a little time. Later logins reuse the compiled module. The build runs as your user and needs Python 3, CMake, a C/C++ toolchain, OpenSSL, Fcitx 5 and its application frontends. If your installation lacks them, install the prerequisites below before enabling the plugin.
+
+On a single keyboard profile, setup adds Autocorrect, turns on **Activate input method by default** and sets **Share Input State** to **All**. This makes the selection follow you between applications. If you already use multiple layouts or engines, the plugin adds Autocorrect to the current group and preserves your switching preferences. Select it with **Ab** in that group.
+
+Open a new document and type `neme ` or `percaptive `. Expect `name ` or `perceptive `. Press **Shift+Space** to keep the original word. Click **Ab** to switch input methods. Right-click for Fcitx configuration.
+
+### Application coverage
+
+Applications must use an Fcitx frontend and support inline composition. Ordinary single-line and multiline editors are eligible. Applications using raw keyboard events, their own input stack or disabled composition can bypass Fcitx. Existing applications may need to reopen after a frontend is installed. Passwords, terminals and other specially marked fields are excluded. Some applications omit field hints.
+
+To retry setup from a local checkout, run `python3 scripts/setup.py install`. The installer retains an existing registration and records only the activation preferences it changes. Disabling the plugin requests removal. To restore those settings manually, run `python3 ~/.local/lib/omarchy-autocorrect/setup.py remove` while Fcitx is running. A previous system installation may still be available afterward.
+
+## Manual native installation
+
+For a system-wide build without the Omarchy service, use the following steps.
 
 ### 1. Install the prerequisites
 
@@ -46,37 +66,21 @@ Keep the checkout and its `build-fcitx/install_manifest.txt` for removal. If a b
 1. Restart Fcitx 5 from its tray or configuration tool, or start your configured Fcitx session if it is not already running.
 2. Run `fcitx5-configtool`, find **Omarchy Autocorrect (English)** in the available input methods and add it. Keep your normal keyboard layout as well.
 3. Open a compatible text editor, select Autocorrect using your configured Fcitx input-method switch, and type `percaptive`. The underlined composition should show `perceptive`. Press Space to commit it, or Shift+Space to keep the spelling you typed.
-4. Switch back to your ordinary keyboard input method when you no longer need autocorrection. Do not use Autocorrect for secrets or make it the default input method.
+4. Switch back to your ordinary keyboard input method when you no longer need autocorrection. Use a regular keyboard for secrets.
 
 If text remains unchanged, confirm the Fcitx input method is selected in that application, that the application supports preedit and advertises a compatible input context, and consult `fcitx5-diagnose` for Fcitx setup issues. Application compatibility varies.
-
-### 4. Optional Omarchy bar widget
-
-After reviewing the repository, add the widget through **Setup → Plugins → Add**, or run:
-
-```sh
-omarchy plugin add https://github.com/EF-Code/omarchy-autocorrect --enable
-```
-
-This clones the current upstream code and enables the optional bar widget, not the native input method. Left-click **Ab** to select Autocorrect for the focused application. Click again to return to the previous input method. The highlight follows the Fcitx selection. Right-click for Fcitx configuration. If the input method is missing from your group, either click opens setup. To use a reviewed local checkout instead, place the complete source folder at `~/.config/omarchy/plugins/io.github.ef-code.omarchy-autocorrect`, validate it with `omarchy plugin validate <plugin-folder>`, run `omarchy-shell shell rescanPlugins`, and enable it from the plugin menu.
-
-### User-local upgrades
-
-When the system registration and model files are already installed, Fcitx can load an updated library for one user. A user override at `~/.local/share/fcitx5/addon/omarchy-autocorrect.conf` takes precedence over the system registration. Its `Library` entry points to the absolute path of the updated library without the `.so` suffix. Remove that override and restart Fcitx before returning to the system version. The user copy at `~/.local/lib/omarchy-autocorrect/omarchy-autocorrect.so` can then be removed.
 
 ### Protected words and removal
 
 Add personal lowercase spellings one per line to `~/.config/omarchy-autocorrect/protected-words.txt` (or under `XDG_CONFIG_HOME`) and restart Fcitx 5. The input method never modifies this file automatically.
 
-To remove the widget, disable and remove it through Omarchy's plugin menu. To uninstall the native addon, first switch to your ordinary keyboard layout and remove Autocorrect from Fcitx configuration. Close Fcitx, review the exact installed file paths in `build-fcitx/install_manifest.txt`, and remove only those files if you are the administrator who installed them. Restart Fcitx afterward. Your protected-word list may be kept.
+For a manual system installation, first switch to your ordinary keyboard layout and remove Autocorrect from Fcitx configuration. Close Fcitx, review the exact installed file paths in `build-fcitx/install_manifest.txt`, and remove only those files if you are the administrator who installed them. Restart Fcitx afterward. Your protected-word list may be kept.
 
-## Development status
-
-The addon works across applications that route typing through Fcitx 5 and support inline composition. It accepts plain single-line and multiline editors. The application must expose an enabled preedit and allow spell checking. Passwords, sensitive fields, terminals, URLs, email, numeric, name, date and time fields are bypassed when the application flags them. Applications can omit hints, so switch to your normal keyboard for secrets.
+## Typing behavior
 
 Type an English word of 3–24 ASCII letters in lowercase or with one initial capital. The preview waits while the letters could still form a known word. Space commits the correction. Enter and Tab commit it and pass through to the application. Up to two trailing sentence marks are preserved. Backspace edits the original spelling, Escape cancels the composition, and Shift+Space inserts the original plus a space. Continuing into a domain or identifier restores the literal spelling.
 
-Known and protected words stay intact. For an unknown word of seven or more letters, a unique single-edit match across both vocabularies with the same first letter wins directly. Other candidates use the ranked dictionary and character model. Names outside the dictionaries can still be changed. Multi-edit mistakes and correctly spelled homophones can be missed.
+Known and protected words stay intact. For an unknown word of seven or more letters, a unique single-edit match across both vocabularies with the same first letter wins directly. Other candidates use the ranked dictionary and character model. For typos of five letters or fewer with exactly two ranked candidates, the model can accept an 85% score when both rankings agree on a top-500 word and the alternative ranks at least ten times lower. The usual cutoff is 90%. Names outside the dictionaries can still be changed. Multi-edit mistakes and correctly spelled homophones can be missed.
 
 The addon uses only its current composition. It does not read surrounding text or the clipboard, retain typing history, inject keystrokes, or log input. Fcitx and the application control what happens to unfinished composition on focus changes.
 
@@ -88,6 +92,7 @@ The standalone engine uses C++20, OpenSSL for integrity checks and the compact u
 (cd model && sha256sum -c SHA256SUMS)
 make
 make test
+python3 tests/first_use.py
 python3 tests/data_validation.py
 python3 tests/stress.py
 printf 'teh\nrecieve\n' | build/autocorrect-cli model

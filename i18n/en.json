@@ -1,4 +1,6 @@
 {
   "active": "Autocorrect selected · Click to switch back · Right-click to configure",
-  "inactive": "Click to select Autocorrect · Right-click to configure"
+  "inactive": "Click to select Autocorrect · Right-click to configure",
+  "failed": "Setup failed. Check the Omarchy shell log or run scripts/setup.py from the plugin directory.",
+  "setup": "Preparing Autocorrect · Right-click for Fcitx settings"
 }

@@ -9,6 +9,7 @@ BarWidget {
     implicitWidth: button.implicitWidth
     implicitHeight: button.implicitHeight
     readonly property var profile: InputMethodState.state
+    readonly property bool registered: methods.includes("omarchy-autocorrect")
     readonly property bool selected: profile.current === "omarchy-autocorrect"
     readonly property var methods: profile.methods || []
     property string previous: ""
@@ -20,7 +21,7 @@ BarWidget {
         bar: root.bar
         text: root.vertical ? "A" : "Ab"
         active: root.selected
-        tooltipText: root.selected ? strings.t("active") : strings.t("inactive")
+        tooltipText: !root.registered ? strings.t("setup") : root.selected ? strings.t("active") : strings.t("inactive")
         onPressed: function(buttonCode) {
             if (buttonCode === Qt.RightButton || !root.methods.includes("omarchy-autocorrect")) {
                 configTool.running = true

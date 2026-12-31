@@ -1,14 +1,8 @@
 # Security boundaries
 
-This experimental plugin is intentionally opt-in. The bar widget opens the Fcitx
-configuration tool; it never installs packages or enables an input method
-automatically. The native addon only handles its own selected Fcitx input
-context. It checks advertised capabilities before accessing its composition,
-fails closed when the context is not eligible, never reads surrounding text
-or the clipboard, and has no transport or telemetry. It does not automatically
-learn or write personal vocabulary. The model and vocabulary are fixed,
-bounded inputs. The adapter is not a security classifier and cannot detect
-fields whose application incorrectly describes their purpose.
+Enabling this plugin builds a native Fcitx input method from local source and registers it for the current user. Fcitx loads the shared library into its own process. A simple keyboard profile uses shared activation across applications by default. The service changes activation through the session controller and stores the previous settings for removal. It receives no typing events.
+
+The input method operates on the current composition in fields that support preedit. It skips password, sensitive, terminal and spell-check-disabled contexts when the application advertises them. Applications may supply incomplete hints. Autocorrect has no clipboard access, surrounding-text lookup, typing history, telemetry or network service.
 
 Report a potential security problem privately through GitHub's security reporting
 mechanism if it is available. Do not include secret text or typing histories.

@@ -45,6 +45,13 @@ int main(int argc,char **argv){
     editor.focusIn();
     instance.setCurrentInputMethod(&editor,"omarchy-autocorrect",true);
     require(instance.inputMethod(&editor)=="omarchy-autocorrect","input method unavailable");
+    editor.type("neme Neme, name nome meme ");
+    require(editor.committed=="name Name, name nome meme ","short-word correction failed");
+    editor.committed.clear();
+    editor.type("neme");
+    editor.press(Key(FcitxKey_space,KeyState::Shift));
+    require(editor.committed=="neme ","short-word literal bypass failed");
+    editor.committed.clear();
     editor.type("percaptive");
     require(editor.composition=="perceptive","inline composition failed");
     editor.type(".");
